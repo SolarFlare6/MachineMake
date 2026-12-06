@@ -156,7 +156,7 @@ class _RobotMoveTabState extends State<RobotMoveTab> {
   // RGB Strip actions
   void _setStripColor(int r, int g, int b) {
     final color = Color.fromARGB(255, r.clamp(0, 255), g.clamp(0, 255), b.clamp(0, 255));
-    widget.conn?.session?.executeTool('turn_on_strip_with_color', {
+    _sendTool('turn_on_strip_with_color', {
       'r': r.clamp(0, 255),
       'g': g.clamp(0, 255),
       'b': b.clamp(0, 255),
@@ -168,12 +168,12 @@ class _RobotMoveTabState extends State<RobotMoveTab> {
   }
 
   void _turnOffStrip() {
-    widget.conn?.session?.executeTool('turn_off_strip', {});
+    _sendTool('turn_off_strip', {});
     setState(() => _currentLedColor = Colors.transparent);
   }
 
   void _runLedAnimation(String animTool) {
-    widget.conn?.session?.executeTool(animTool, {});
+    _sendTool(animTool, {});
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Triggered $animTool animation', style: GoogleFonts.exo2()),
@@ -189,7 +189,7 @@ class _RobotMoveTabState extends State<RobotMoveTab> {
     final int g = (activeColor.g * 255.0).round().clamp(0, 255);
     final int b = (activeColor.b * 255.0).round().clamp(0, 255);
 
-    widget.conn?.session?.executeTool('animate_running_process', {
+    _sendTool('animate_running_process', {
       'r': r,
       'g': g,
       'b': b,

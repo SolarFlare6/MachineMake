@@ -256,7 +256,7 @@ class NeedleEngine {
       final response = await _toolExecutor(
         device.id,
         toolName,
-        {'prompt': cleanedPrompt},
+        {'prompt': originalPrompt.trim().isNotEmpty ? originalPrompt.trim() : cleanedPrompt},
       );
       if (response.success) {
         String msg = 'Needle AI processed command on ${device.name}';

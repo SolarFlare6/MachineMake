@@ -54,6 +54,27 @@ class HybridNeedleRouter {
     caseSensitive: false,
   );
 
+  static final RegExp _generalQuestionPattern = RegExp(
+    r"^\s*(what|what's|whats|who|who's|where|when|why|how|how's|tell me|explain|describe|define|do you know|do you see|what do you see|are you|is there|can you explain|can you tell me)\b",
+    caseSensitive: false,
+  );
+
+  /// Returns true when the prompt is an open-ended / conversational question that did not match
+  /// a specific device sensor/status rule, so it can be answered by the robot's Groq assistant.
+  static bool isGeneralQuestion(String rawPrompt, NeedlePlan validatedRulePlan) {
+    if (validatedRulePlan.toolName.isNotEmpty && validatedRulePlan.confidence >= 0.75) {
+      return false;
+    }
+    final trimmed = rawPrompt.trim();
+    if (trimmed.isEmpty) return false;
+    if (_generalQuestionPattern.hasMatch(trimmed)) return true;
+    if (trimmed.endsWith('?') &&
+        !RegExp(r'^\s*(can|could|would|will)\s+you\b', caseSensitive: false).hasMatch(trimmed)) {
+      return true;
+    }
+    return false;
+  }
+
   /// Helper to determine if a command is a short single-step imperative phrase.
   static bool isSimpleCommand({
     required String rawActionPrompt,
@@ -195,7 +216,9 @@ class HybridNeedleRouter {
         PlanValidator.validateAndCoerce(rulePlan, effectiveTools);
 
     // ── Stage 2 (Primary when installed): Cactus Needle 3 Local LLM ─────────
-    if (_llmManager.isReadyForInference) {
+    // Skip forced tool-grammar LLM planning when the user asked an open-ended question
+    // (e.g. "What is...", "Tell me...", "What do you see?") so `needle_prompt` answers via Groq on `robot_pi`.
+    if (_llmManager.isReadyForInference && !isGeneralQuestion(rawActionPrompt, validatedRulePlan)) {
       final loaded = await _llmManager.ensureLoadedInRam();
       if (loaded) {
         try {
